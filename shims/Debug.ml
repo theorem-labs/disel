@@ -27,9 +27,12 @@ let print_um print_key print_value f = function
   | Unionmap.UM.Undef -> Printf.fprintf f "Undef"
   | Unionmap.UM.Def fm -> print_finmap print_key print_value f fm
 
+(* fcsl-pcm 2.x declares [heap] at the top level of heap.v (1.x had it inside
+   module [Heap]), so extraction puts its constructors in [Heap], not
+   [Heap.Heap].  The operations on heaps do stay in [Heap]. *)
 let print_heap print_key print_value f = function
-  | Heap.Heap.Undef -> Printf.fprintf f "Undef"
-  | Heap.Heap.Def fm -> print_finmap print_key print_value f fm
+  | Heap.Undef -> Printf.fprintf f "Undef"
+  | Heap.Def fm -> print_finmap print_key print_value f fm
 
 let print_ordered_sort_which_is_nat f o =
   print_nat f (Obj.magic o)
