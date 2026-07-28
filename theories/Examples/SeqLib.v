@@ -1,5 +1,7 @@
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 (*************************************************************)
 (************ Some useful facts about sequences **************)

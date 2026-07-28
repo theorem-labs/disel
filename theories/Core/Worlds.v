@@ -2,6 +2,8 @@ From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
 From pcm Require Import pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX Protocols.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -13,7 +15,7 @@ Section WorldGetters.
 
 (* World is a dependent partial map of protocols *)
 
-Definition context := union_map Label protocol.
+Definition context := umap Label protocol.
 
 (*
 The hooks are dependencies between:
@@ -24,7 +26,7 @@ The hooks are dependencies between:
 4. a send-transition (represented by its tag) of a client protocol
 
 *)
-Definition hook_domain := [ordType of ((nat * Label) * (Label * nat))%type].
+Definition hook_domain : ordType := ((nat * Label) * (Label * nat))%type.
 
 (*
 
@@ -35,7 +37,7 @@ heap argument), message to be sent, and the destination node id.
 *)
 Definition hook_type := heap -> heap -> seq nat -> nid -> Prop.
 
-Definition hooks := union_map hook_domain hook_type.
+Definition hooks := umap hook_domain hook_type.
 Definition world := (context * hooks)%type.
 
 Definition getc (w: world) : context := fst w.
@@ -121,9 +123,7 @@ Qed.
 Lemma Coh0 (w : world) (s : state) :
   w = Unit -> s = Unit -> Coh w s.
 Proof.
-move=>->->{w s}; split; rewrite ?valid_unit ?dom0=>//=; last first.
-- by move=>l; rewrite /getProtocol /getStatelet !find0E.
-by move=>z lc ls t; rewrite dom0.
+by move=>->->{w s}; split; rewrite ?valid_unit ?dom0=>//=.
 Qed.
 
 Lemma CohUn (w1 w2 : world) (s1 s2 : state) :
@@ -143,8 +143,8 @@ split=>//[|l]; last first.
 - rewrite /getProtocol /getStatelet.
   case: (dom_find l (s1 \+ s2))=>[|v]Z.
   - by move/find_none: (Z); rewrite -Y; case: dom_find=>//->_; rewrite Z.
-  move/find_some: (Z)=>D; rewrite Z; rewrite -Y in D=> E.
-  case: dom_find D=>// p Z' _ _; rewrite Z'.
+  move/find_some: (Z)=>D; rewrite -Y in D=> E.
+  case: dom_find D=>// p Z' _ _.
   rewrite findUnL // in Z; rewrite findUnL // J1 in Z'.
   by case: ifP Z Z'=>_ F1 F2; [move: (H1 l)|move: (H2 l)];
      rewrite /getProtocol /getStatelet F1 F2.
@@ -167,7 +167,7 @@ Lemma locE i n k x y :
        {| dstate := upd n x (dstate (getStatelet i k));
           dsoup := y |} i) k) = x.
 Proof.
-move=>D V; rewrite /getStatelet; case:dom_find (D) =>//d->_ _.
+move=>D V; rewrite /getStatelet; case:dom_find (D) =>//d _ _ _.
 by rewrite findU eqxx/= V /getLocal/= findU eqxx/==>->.
 Qed.
 

@@ -5,6 +5,8 @@ From htt Require Import domain.
 From DiSeL Require Import Freshness State EqTypeX DepMaps Protocols.
 From DiSeL Require Import Worlds NetworkSem Rely Actions Injection Process.
 From DiSeL Require Import Always HoareTriples InductiveInv.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Import Prenex Implicits.

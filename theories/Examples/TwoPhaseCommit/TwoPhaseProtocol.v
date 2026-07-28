@@ -4,6 +4,8 @@ From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX DepMaps Protocols.
 From DiSeL Require Import Worlds NetworkSem Rely Actions Injection Process.
 From DiSeL Require Import Always HoareTriples InferenceRules.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Obligation Tactic := Tactics.program_simpl.
 
 Set Implicit Arguments.
@@ -39,8 +41,8 @@ Inductive PState :=
 | PCommitted of data | PAborted of data.
 
 (* Pointers to the state and log components *)
-Definition st := ptr_nat 1.
-Definition log := ptr_nat 2.
+Definition st := (1 : ptr).
+Definition log := (2 : ptr).
 
 (* Type of data to perform a transaction over is encoded via seq nat *)
 Definition Log := seq (bool * (seq nat)).
@@ -835,7 +837,7 @@ rewrite /rp_step; case X: (this \in pts); last first.
 - split=>/=; first by apply: consume_coh.
   + by apply: trans_updDom.
   + by rewrite validU; apply: cohVl C.
-    have Y: forall z : nat_eqType, z \in nodes -> localCoh z (getLocal z d)
+    have Y: forall z : nat, z \in nodes -> localCoh z (getLocal z d)
         by case: (C).
   by move=>n Ni/=; move: (Y n Ni)=>L; rewrite -(getLocalU)// (cohVl C).
 split=>/=; first by apply: consume_coh.

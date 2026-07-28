@@ -1,8 +1,10 @@
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
-From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
+From pcm Require Import axioms pred prelude ordtype finmap pcm morphism unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX Protocols.
 From DiSeL Require Import Worlds NetworkSem Actions.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -89,15 +91,15 @@ Lemma projectS_cohL W1 W2 s :
   s \In Coh (W1 \+ W2) -> hook_complete W1 -> projectS W1 s \In Coh W1.
 Proof.
 case=>V1 V2 G1 D H G2; split=>//; first by move/validL: V1.
-- by rewrite valid_umfilt.
+- by rewrite pfVE.
 - move=>z; case B: (z \in dom (getc W1)).
   + by rewrite dom_umfiltk !inE B/= -D/=domUn !inE B/=; case/andP:V1=>->.
   by rewrite dom_umfiltk !inE B.
 move=>l; move: (H l)=>{H}H.
 case B: (l \in dom (getc W1)); last first.
 - rewrite /getProtocol /getStatelet; move: (B).
-  case: dom_find=>//-> _.
-  suff X: ~~(l \in dom (projectS W1 s)) by case: dom_find X=>//-> _.
+  case: dom_find=>//_ _.
+  suff X: ~~(l \in dom (projectS W1 s)) by case: dom_find X=>//_ _.
   by rewrite /projectS dom_umfiltk inE/= B.
 have E1: find l s = find l (projectS W1 s).
 - by rewrite /projectS/= find_umfiltk B.
@@ -142,15 +144,25 @@ exists (projectS W1 s), (projectS W2 s).
 split=>//; [by apply: projectS_cohL C G1| by apply: projectS_cohR C G2].
 Qed.
 
+(* fcsl-pcm 2.x has no cancellativity instance for PCM products, so we
+   cancel component-wise. *)
+Lemma world_joinxK (x y z : world) :
+  valid (x \+ y) -> x \+ y = x \+ z -> y = z.
+Proof.
+move=>V E.
+have E1 : x.1 \+ y.1 = x.1 \+ z.1 by rewrite -!pcmFJ E.
+have E2 : x.2 \+ y.2 = x.2 \+ z.2 by rewrite -!pcmSJ E.
+have V1 : valid (x.1 \+ y.1) by rewrite -pcmFJ; case/andP: V.
+have V2 : valid (x.2 \+ y.2) by rewrite -pcmSJ; case/andP: V.
+by rewrite [y]prod_eta [z]prod_eta (joinxK V1 E1) (joinxK V2 E2).
+Qed.
+
 Lemma injExtL' (W1 W2 : world) K (pf : injects W1 (W1 \+ W2) K) :
   valid (W1 \+ W2) -> inj_ext pf \+ (Unit, K) = W2.
 Proof.
 move=>H; case: pf=>W2' _ E/=_ _ _ _.
 rewrite -joinA in E.
-case/andP: H=>H1 H2.
-rewrite /PCM.join/= in H1 H2 E *.
-case: W2 H1 H2 E=>/=c2 h2 H1 H2 [E1 E2].
-by rewrite (joinxK H1 E1) (joinxK H2 E2).
+by apply/esym/(world_joinxK H E).
 Qed.
 
 Lemma injExtR' W1 W2 K (pf : injects W2 (W1 \+ W2) K) :
@@ -158,10 +170,8 @@ Lemma injExtR' W1 W2 K (pf : injects W2 (W1 \+ W2) K) :
 Proof.
 move=>H; case: pf=>W2' _ E/= _ _ _ _.
 rewrite -(joinC W2) in E H.
-case/andP: H=>H1 H2; rewrite -joinA in E.
-rewrite /PCM.join/= in H1 H2 E *.
-case: W1 H1 H2 E=>/=c1 h1 H1 H2 [E1 E2].
-by rewrite (joinxK H1 E1) (joinxK H2 E2).
+rewrite -joinA in E.
+by apply/esym/(world_joinxK H E).
 Qed.
 
 Lemma injExtL W1 W2 (pf : injects W1 (W1 \+ W2) Unit) :
@@ -289,13 +299,13 @@ rewrite domUn inE=>/andP[Vs]/=/orP; case=>D C msg H2 [H3 H4]/=;
     move: (coh_prec (cohS C2') C2 C1'' G)=>Z; rewrite -Z in G; clear Z.
     by rewrite (joinxK (cohS C2') G).
   split=>//; subst s2'; rewrite -![_ \+ s1'](joinC s1') in G C2'.
-  rewrite -[upd _ _ _ \+ s1'](joinC s1') in G; rewrite (joinC U) in C2'.
+  rewrite (joinC U) in C2'.
   move: (joinxK (cohS C2') G)=>{G}G.
   have E: getProtocol U l = getProtocol (U \+ W) l.
     by rewrite (getPUn V)// (cohD C1).
   have E': getStatelet s1 l = getStatelet (s1 \+ s1') l.
     by rewrite (getSUn (cohS C1')).
-  rewrite /get_rt /InMem/= in R.
+  rewrite /get_rt /In_Mem/= in R.
   move: (getStatelet (s1 \+ s1') l) E' C (coh_s l C) H1 G H3 H4=>_<-_.
   move: (getProtocol (U \+ W \+ (Unit, K)) l)
         (get_protocol_hooks K l V) E rt R H2=>_-><-rt R H2 coh_s H1 G H3 H4.
@@ -320,7 +330,7 @@ have E: getProtocol U l = getProtocol (U \+ W) l.
   by rewrite (getPUn V)// (cohD C1).
 have E': getStatelet s1 l = getStatelet (s1 \+ s1') l.
   by rewrite (getSUn (cohS C1')).
-rewrite /get_rt /InMem/= in R.
+rewrite /get_rt /In_Mem/= in R.
 move: (getStatelet (s1 \+ s1') l) E' C (coh_s l C) H1 G H3 H4=>_<-_.
 move: (getProtocol (U \+ W \+ (Unit, K)) l)
       (get_protocol_hooks K l V) E rt R H2=>_-><-rt R H2 coh_s H1 G H3 H4.
@@ -354,7 +364,7 @@ by rewrite -(pf_irr coh_s coh_s').
       by rewrite (getPUn V)// (cohD C1).
     have E': getStatelet s1 l = getStatelet (s1 \+ s1') l.
       by rewrite (getSUn Vs).
-    rewrite /get_st /InMem in H1.
+    rewrite /get_st /In_Mem in H1.
     move: (getStatelet (s1 \+ s1') l) (E') H2 S H3 G=>_<- H2 S H3 G.
     move: (getProtocol (U \+ W \+ (Unit, K)) l)
      (get_protocol_hooks K l V) E st H1 S H2 H3 G Hk=>_-><- st H1 S H2 H3 G Hk.
@@ -381,7 +391,7 @@ by rewrite -(pf_irr coh_s coh_s').
     by rewrite (getPUn V)// (cohD C1).
   have E': getStatelet s1 l = getStatelet (s1 \+ s1') l.
     by rewrite (getSUn Vs).
-  rewrite /get_st /InMem in H1; rewrite (joinC s1') in H2.
+  rewrite /get_st /In_Mem in H1; rewrite (joinC s1') in H2.
     move: (getStatelet (s1 \+ s1') l) (E') H2 S H3 G=>_<- H2 S H3 G.
     move: (getProtocol (U \+ W \+ (Unit, K)) l)
      (get_protocol_hooks K l V) E st H1 S H2 H3 G Hk=>_-><- st H1 S H2 H3 G Hk.
@@ -468,7 +478,7 @@ case: S; first by move=>[_ <-]; apply: Idle.
     by rewrite (getSUn (cohS C1))// -?(cohD C1').
   have X: l \in dom (s1 \+ s) by rewrite domUn inE H3 (cohS C1).
   move: (getProtocol U) (E) H2=>_ -> H2.
-  rewrite /get_st /InMem/= in H1.
+  rewrite /get_st /In_Mem/= in H1.
   rewrite E' in H2 G S H4; clear E'.
   move: (getProtocol U l) E st H1 S H4 G H2 A=>_->st H1 S H4 G H2 A.
   apply: (SendMsg H1 H2 X C1 _ H4 (s2 := s2 \+ s)); last first.
@@ -486,7 +496,7 @@ have E: getProtocol U l = getProtocol (U \+ W \+ (Unit, K)) l.
 have E': getStatelet s1 l = getStatelet (s1 \+ s) l.
   by rewrite (getSUn (cohS C1))// -?(cohD C1').
 have X: l \in dom (s1 \+ s) by rewrite domUn inE (cohS C1) H3.
-rewrite /get_rt /InMem /= in H1.
+rewrite /get_rt /In_Mem /= in H1.
 move: (getProtocol U l) (getStatelet s1 l) E E' C H2
       (coh_s l C) rt G3 G G2 H1 G1=>z1 z2 Z1 Z2.
 subst z1 z2=>C pf C' G3 G G2 H1 H2 G1.

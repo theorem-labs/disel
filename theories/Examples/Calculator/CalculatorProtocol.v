@@ -5,6 +5,8 @@ From DiSeL Require Import Freshness State EqTypeX Protocols Worlds NetworkSem.
 From DiSeL Require Import Rely Actions Injection Process Always.
 From DiSeL Require Import HoareTriples InferenceRules.
 From DiSeL Require Import SeqLib.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Import Prenex Implicits.
@@ -50,7 +52,7 @@ Hypothesis Huniq : uniq nodes.
 (* Defining state-space *)
 
 (* Calculator server state *)
-Definition st := ptr_nat 1.
+Definition st := (1 : ptr).
 (*
 Calculator state:
   - client node id

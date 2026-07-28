@@ -1,9 +1,12 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
 From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
 From htt Require Import domain.
 From DiSeL Require Import Freshness State EqTypeX DepMaps Protocols.
 From DiSeL Require Import Worlds NetworkSem Rely Actions Injection Process Always.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -29,7 +32,7 @@ Arguments Prog [W A this].
 
 
 Coercion set_of : prog >-> Funclass. 
-Canonical prog_PredType W A := mkPredType (fun p => @set_of W A this p). 
+Canonical prog_PredType W A := PropPredType (fun p => @set_of W A this p). 
 
 Lemma progE (T1 T2 : prog W A this) : 
         T1 = T2 <-> set_of T1 = set_of T2.
@@ -196,12 +199,17 @@ Variable this : nid.
 Variable W : world.
 Variables (A : Type) (s : spec A).
 
-Definition stPosetMixin := PosetMixin (@bot_bot this W A s) (@leq_refl this W A s)
-                                      (@leq_asym this W A s) (@leq_trans this W A s).
-Canonical stPoset := Eval hnf in Poset (@DTbin this W A s) stPosetMixin.
+(* htt 2.x: posets/lattices are HB structures; the mixin constructors
+   PosetMixin/LatticeMixin are gone and posets no longer carry a bottom. *)
+Lemma st_is_poset : poset_axiom (@leq this W A s).
+Proof.
+by split; [apply: leq_refl | apply: leq_asym | apply: leq_trans].
+Qed.
+HB.instance Definition _ := isPoset.Build (@DTbin this W A s) st_is_poset.
 
-Definition stLatticeMixin := LatticeMixin (@sup_supB this W A s) (@sup_supL this W A s).
-Canonical stLattice := Eval hnf in Lattice (@DTbin this W A s) stLatticeMixin.
+Lemma st_is_lattice : lattice_axiom (@sup this W A s).
+Proof. by split=>e x; [apply: sup_supB | apply: sup_supL]. Qed.
+HB.instance Definition _ := isLattice.Build (@DTbin this W A s) st_is_lattice.
 
 End Exports.
 End Exports.
@@ -220,7 +228,7 @@ Variable W : world.
 Variables (A : Type)  (B : A -> Type) (s : forall x, spec (B x)).
 
 Notation tp := (forall x, DTbin this W (s x)).
-Notation lat := (dfunLattice (fun x => [lattice of DTbin this W (s x)])).
+Notation lat := (dfun_lattice (fun x => (DTbin this W (s x)) : lattice)).
 Variable (f : tp -> tp).
 
 (* we take a fixpoint not of f, but of its monotone completion f' *)

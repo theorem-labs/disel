@@ -1,10 +1,12 @@
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
-From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
+From pcm Require Import axioms pred prelude ordtype finmap pcm morphism unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX DepMaps Protocols.
 From DiSeL Require Import Worlds NetworkSem Rely Actions Injection Process.
 From DiSeL Require Import Always HoareTriples InferenceRules InductiveInv While.
 From DiSeL Require Import TwoPhaseProtocol.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Module TwoPhaseCoordinator.
 Section TwoPhaseCoordinator.
@@ -137,11 +139,6 @@ case=>[[E1 P1 C1]|].
     by rewrite -(rely_loc' _ R1) in E1; rewrite (getStC_K _ E1).
   + rewrite /Actions.can_send /nodes inE eqxx andbC/=.
     by rewrite -(cohD (proj2 (rely_coh R1)))/ddom domPt inE/=.
-  + rewrite /Actions.filter_hooks umfilt0=>???.
-    move => F.
-    apply sym_eq in F.
-    move: F.
-    by move/find_some; rewrite dom0.
 case: {-1}(Sf)=>_/=[]Hc[C][]; last first.
 - move=>[n][d'][ps][E1'][]Z1 Z2 _; subst n d'.
   rewrite -(rely_loc' _ R1) in E1.
@@ -219,11 +216,6 @@ case: Y=>to[tos] Z; subst to_send=>{X}.
     by rewrite /= orbC/=.
   + rewrite /Actions.can_send /nodes inE eqxx andbC.
     by rewrite -(cohD (proj2 (rely_coh R1)))/ddom domPt inE/=.
-  rewrite /Actions.filter_hooks umfilt0=>???.
-  move => F.
-  apply sym_eq in F.
-  move: F.
-  by move/find_some; rewrite dom0.
 (* dismiss the bogus branch *)
 case: {-1}(Sf)=>_/=[]Hc[C][].
 - case=>b[E1'][d'][Z1 Z2]_; subst b d'.
@@ -453,11 +445,7 @@ apply: step; apply: act_rule=>s2 R2/=.
 have Pre: Actions.send_act_safe W (p:=tpc) cn l
           (cn_send_commit_trans cn pts others) [:: e] to s2.
 - split; [by case: (rely_coh R2) | | |]; last first.
-  + rewrite /Actions.filter_hooks umfilt0=>???.
-    move => F.
-    apply sym_eq in F.
-    move: F.
-    by move/find_some; rewrite dom0.
+  + by move=>??? /esym/find_some; rewrite /Actions.filter_hooks dom_umfiltk inE dom0 andbF.
   + rewrite /Actions.can_send /nodes inE eqxx andbC/=.
     by rewrite -(cohD (proj2 (rely_coh R2)))/ddom domPt inE/=.
   case: (proj2 (rely_coh R2))=>_ _ _ _/(_ l); rewrite prEq=>C; split.
@@ -566,11 +554,7 @@ apply: step; apply: act_rule=>s2 R2/=.
 have Pre: Actions.send_act_safe W (p:=tpc) cn l
           (cn_send_abort_trans cn pts others) [:: e] to s2.
 - split; [by case: (rely_coh R2) | | |]; last first.
-  + rewrite /Actions.filter_hooks umfilt0=>???.
-    move => F.
-    apply sym_eq in F.
-    move: F.
-    by move/find_some; rewrite dom0.
+  + by move=>??? /esym/find_some; rewrite /Actions.filter_hooks dom_umfiltk inE dom0 andbF.
   + rewrite /Actions.can_send /nodes inE eqxx andbC/=.
     by rewrite -(cohD (proj2 (rely_coh R2)))/ddom domPt inE/=.
   case: (proj2 (rely_coh R2))=>_ _ _ _/(_ l); rewrite prEq=>C; split.

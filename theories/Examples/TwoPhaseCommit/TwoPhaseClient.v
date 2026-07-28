@@ -5,6 +5,8 @@ From DiSeL Require Import State DepMaps Protocols Worlds NetworkSem Rely.
 From DiSeL Require Import HoareTriples InferenceRules While.
 From DiSeL Require Import TwoPhaseProtocol TwoPhaseInductiveInv TwoPhaseCoordinator.
 From DiSeL Require Import TwoPhaseParticipant.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Section TwoPhaseClient.
 

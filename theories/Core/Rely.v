@@ -2,6 +2,8 @@ From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
 From pcm Require Import pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX Protocols Worlds NetworkSem.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -67,13 +69,13 @@ case: (S)=>[[H1 <-] | k st _ to a loc' pf D C S' Pf Spf ->/= |
 move: (coh_coh l C);                                                         
 rewrite /gets findU; case B: (l == k)=>//=; move/eqP: B=>B; subst k;
 rewrite (stepV1 S).
-- case: (dom_find l s)=>[|d->_]; first by move/find_none; rewrite D.
+- case: (dom_find l s)=>[|d _ _]; first by move/find_none; rewrite D.
   move=> C' E; rewrite -E; rewrite joinC findPtUn2; last first.
   + rewrite joinC valid_fresh; apply: (cohVs C').
   case: ifP=>///eqP; move/find_some: E=>F Z.
   by move/negbTE: (dom_fresh (dsoup d)); rewrite -Z F.
 move: H2=>{H3}; move: (coh_s l C) pf; rewrite /gets.
-case: (dom_find l s)=>[|d-> _ C' pf H2 _]; first by move/find_none; rewrite D. 
+case: (dom_find l s)=>[|d _ _ C' pf H2 _]; first by move/find_none; rewrite D. 
 case B: (m == m'); do[move/eqP: B=>Z; subst|move=>H]. 
 - by rewrite H2; case=>Z1 Z2 Z3; subst z; move/negbTE: N; rewrite eqxx.
 (* Well, this should be easier *)
@@ -102,14 +104,14 @@ case: (S)=>[[H1 <-->] | k st _ to' a loc' pf D C S' Ph Spf ->/= |
 move: (coh_coh l C);                                                         
 rewrite /gets findU; case B: (l == k)=>//=; do?[by exists b];
 move/eqP: B=>B; subst k; rewrite (stepV1 S).
-- case: (dom_find l s)=>[|d->_ C']; first by move/find_none; rewrite D.
+- case: (dom_find l s)=>[|d _ _ C']; first by move/find_none; rewrite D.
   rewrite joinC findPtUn2; last first.
   + rewrite joinC valid_fresh; apply: (cohVs C').
   case B: (m == fresh (dsoup d)); first by case=>_ Z _; subst; move/eqP: N.
   by move=>H; exists b; split.
 move: H2; move: (coh_s l C) pf; rewrite /gets;
 case B: (m == m'); do[move/eqP: B=>Z; subst m'|];
-case: (dom_find l s)=>[|d->_ C' pf H2 _]; do?[by move=>->? ? _; rewrite/consume_msg !find0E].
+case: (dom_find l s)=>[|d _ _ C' pf H2 _]; do?[by move=>_ ? ? _; rewrite/consume_msg !find0E].
 - rewrite /consume_msg; case B: (find m (dsoup d))=>[v|]; last by rewrite B.
   rewrite /mark_msg findU eqxx/= (cohVs C')/==>E; rewrite B in H2; clear B.
   case: v H2 E=>c x y a; case=>Z1 Z2 Z3 Z4; subst c x y a=>/=.
@@ -141,7 +143,7 @@ case: (S)=>[[H1 <-->] | k st _ to' a loc' pf D C S' Ph Spf ->/= |
 move: (coh_coh l C);                                                         
 rewrite /gets findU; case B: (l == k)=>//=; do?[by exists b];
 move/eqP: B=>B; subst k; rewrite (stepV1 S).
-- case: (dom_find l s)=>[|d->_ C']; first by move/find_none; rewrite D.
+- case: (dom_find l s)=>[|d _ _ C']; first by move/find_none; rewrite D.
   rewrite joinC findPtUn2; last first.
   + rewrite joinC valid_fresh; apply: (cohVs C').
   case B: (m == fresh (dsoup d)); last by move=>->; exists b.
@@ -149,7 +151,7 @@ move/eqP: B=>B; subst k; rewrite (stepV1 S).
   by move/find_some=>E; rewrite E in B.
 move: H2; move: (coh_s l C) pf; rewrite /gets;
 case B: (m == m'); do[move/eqP: B=>Z; subst m'|];
-case: (dom_find l s)=>[|d->_ C' pf H2 _]; do?[by move=>->? ? _; rewrite/consume_msg !find0E].
+case: (dom_find l s)=>[|d _ _ C' pf H2 _]; do?[by move=>_ ? ? _; rewrite/consume_msg !find0E].
 - rewrite /consume_msg; case B: (find m (dsoup d))=>[v|]; last by rewrite B.
   rewrite /mark_msg findU eqxx/= (cohVs C')/==>E; rewrite B in H2; clear B.
   case: v H2 E=>c x y a; case=>Z1 Z2 Z3 Z4; subst c x y a=>/=.

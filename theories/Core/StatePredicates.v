@@ -2,6 +2,8 @@ From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
 From pcm Require Import pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX DepMaps.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -91,8 +93,7 @@ Lemma msg_spec_consume s from to tg cnt cnt' i :
   no_msg_from_to from to (consume_msg s i).
 Proof.
 move=>V E[][j][[t][c]]F H1 H2. 
-move=>m tms b; rewrite /consume_msg; move: (find_some E).
-case: dom_find=>// msg->_ _; case B: (m == i).
+move=>m tms b; rewrite /consume_msg E; case B: (m == i).
 - by move/eqP: B=>B; subst m; rewrite findU eqxx/= V; case. 
 have X: j = i by  apply: (H1 i); exists tg, cnt'.
 subst j; rewrite findU B/=; case: b=>// E'.

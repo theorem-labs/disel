@@ -6,6 +6,8 @@ From DiSeL Require Import Rely Actions Injection Process Always HoareTriples.
 From DiSeL Require Import InferenceRules InductiveInv While.
 From DiSeL Require Import CalculatorProtocol CalculatorInvariant.
 From DiSeL Require Import CalculatorClientLib CalculatorServerLib.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Export CalculatorProtocol.
 
@@ -35,7 +37,7 @@ Definition V := W1 \+ W2.
 Lemma validV : valid V.
 Proof.
 rewrite /V; apply/andP=>/=.
-split; first by rewrite validPtUn/= validPt/= domPt inE/=.
+split; first by rewrite validPtUn validPt/= domPt inE/=.
 by rewrite unitR valid_unit.
 Qed.
 

@@ -1,11 +1,13 @@
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
-From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
+From pcm Require Import axioms pred prelude ordtype finmap pcm morphism unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX Protocols Worlds NetworkSem.
 From DiSeL Require Import Rely Actions Injection Process Always HoareTriples.
 From DiSeL Require Import InferenceRules InductiveInv While.
 From DiSeL Require Import SeqLib CalculatorProtocol CalculatorInvariant.
 From DiSeL Require Import CalculatorClientLib.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Section CalculatorServerLib.
 
@@ -145,7 +147,7 @@ Qed.
 Program Definition send_ans_act to msg :=
   act (@send_action_wrapper W cal sv l (prEq cal)
         (server_send_trans f prec cs cls) _ msg to).
-Next Obligation. by rewrite /cal_sends /InMem/=; left. Qed.
+Next Obligation. by rewrite /cal_sends /In_Mem/=; left. Qed.
 
 Program Definition send_answer (to : nid) (args : seq nat) (ans : nat) :
   {ps : reqs}, DHT [sv, W]
@@ -166,12 +168,6 @@ split=>//[|r i3 i4[Sf]St R3].
 - split=>//; first 1 last.
   + by rewrite/Actions.can_send mem_cat Hs/=
        -(cohD C2)/= domPt/= inE eqxx.
-  + rewrite/Actions.filter_hooks umfilt0=>???.
-    move => F.
-    apply sym_eq in F.
-    move: F.
-    move/find_some.
-    by rewrite dom0.
   split=>//; split=>//.
   exists C; rewrite -(rely_loc' _ R1) in L1; rewrite (getStK C L1).
   by apply/hasP; exists (to, sv, args)=>//=; rewrite H3 !eqxx.

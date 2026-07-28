@@ -5,6 +5,8 @@ From DiSeL Require Import Freshness State EqTypeX Protocols Worlds.
 From DiSeL Require Import NetworkSem Rely Actions SeqLib QueryProtocol.
 From DiSeL Require Import NewStatePredicates Actions Injection Process.
 From DiSeL Require Import Always HoareTriples InferenceRules While.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Obligation Tactic := Tactics.program_simpl.
 
 Section QueryHooked.
@@ -48,19 +50,17 @@ Qed.
 Lemma W_complete : hook_complete W.
 Proof.
 move=>z lc ls t/=; rewrite domPt inE=>/eqP[]_<-<-_.
-rewrite !domUn !inE/= !domPt !inE !eqxx/= orbC.
-by case/andP:W_valid=>->_; rewrite andTb.
+by rewrite domPtUnE domUnPtE; case/andP: W_valid=>/=->.
 Qed.
 
 Lemma W_dom : dom W.1 =i [:: plab pc; lq].
 Proof.
-move=>z/=; rewrite domUn !inE/=; case/andP: W_valid=>->/=_.
-by rewrite !domPt !inE; rewrite -!(eq_sym z) orbC.
+by move=>z/=; rewrite domUn !inE/=; case/andP: W_valid=>->/=_.
 Qed.
 
 Lemma eqW :
   W = (plab pc \\-> pc, Unit) \+ (plab pq \\-> pq, Unit) \+ (Unit, query_hookz).
-Proof. by rewrite /PCM.join/=/W !unitL !unitR. Qed.
+Proof. by rewrite /W !pcmPJ !unitL !unitR. Qed.
 
 Lemma eqW' :
   W = (plab pc \\-> pc, Unit) \+ ((plab pq \\-> pq, Unit) \+ (Unit, query_hookz)).
@@ -70,12 +70,11 @@ Lemma injW : injects (plab pc \\-> pc, Unit) W query_hookz.
 Proof.
 rewrite eqW; apply:injectL=>//; try by move=>????/=; rewrite dom0 inE.
 - by rewrite -eqW W_valid.
-- by move=>z lc ls t; rewrite domPt inE dom0.
-- by move=>z lc ls t; rewrite domPt inE dom0.
+(* fcsl-pcm 2.x: two of these goals are closed by the try above. *)
 - move=>z lc ls t; rewrite domPt inE.
   case/eqP=>Z1 Z2 Z3 Z4; subst ls z lc t.
-  rewrite !domUn !inE !domPt !inE !eqxx/=.
-  by case/andP:W_valid=>/=->_/=; rewrite orbC.
+  rewrite !pcmPJ/= domPtUnE domUnPtE.
+  by case/andP: W_valid=>/=->.
 move=>l; rewrite domPt inE=>/eqP=><-.
 move=>z lc ls t; rewrite domPt inE=>/eqP[]_ _<-_.
 apply/negbT; apply/eqP=>Z; subst lq; move/negbTE: Lab_neq.
@@ -85,13 +84,13 @@ Qed.
 Lemma labC : plab pc \in dom W.1.
 Proof.
 case/andP: W_valid=>V1 V2.
-by rewrite domUn !inE V1/= domPt inE eqxx.
+by rewrite /= domPtUnE.
 Qed.
 
 Lemma labQ : lq \in dom W.1.
 Proof.
 case/andP: W_valid=>V1 _.
-by rewrite domUn !inE V1/= !domPt !inE eq_refl orbC.
+by rewrite /= domUnPtE.
 Qed.
 
 Lemma injWQ : inj_ext injW = (lq \\-> pq, Unit).
@@ -99,7 +98,10 @@ Proof.
 move: (W_valid)=>V; move: (cohK injW).
 rewrite {1}eqW/mkWorld/= -!joinA in V.
 case/andP: V=>/=V V'.
-rewrite {1}eqW/mkWorld/= -!joinA; case=>H K.
+rewrite {1}eqW/mkWorld/= -!joinA=>E.
+have H := f_equal (fun x : world => x.1) E.
+have K := f_equal (fun x : world => x.2) E.
+rewrite !pcmFJ/= in H; rewrite !pcmSJ/= in K.
 case: (cancel V H)=>_; rewrite !unitR=>_{H}H1.
 rewrite [inj_ext _]surjective_pairing -H1{H1}; congr (_, _).
 rewrite !unitL joinC/=/query_hookz/= in V' K.
@@ -326,12 +328,10 @@ have [X X'] : (forall z, getLc' s z  = getLc' s1 z) /\
               (forall z, getLc' s' z = getLc' s1' z).
 - by split; move=>z'; rewrite /getStatelet find_umfiltk domPt inE eqxx.
 case: (sem_split injW _ _ H2).
-- apply: (@projectS_cohL (plab pc \\-> pc, Unit)
-                         ((plab pq \\-> pq, Unit) \+ (Unit, query_hookz)))=>//.
-  by move=>????; rewrite dom0.
-- suff H : hook_complete (plab pc \\-> pc, Unit).
-  apply: (@projectS_cohL _ ((plab pq \\-> pq, Unit)\+(Unit, query_hookz)))=>//.
-  by move=>????; rewrite dom0.
+- by apply: (@projectS_cohL (plab pc \\-> pc, Unit)
+                            ((plab pq \\-> pq, Unit) \+ (Unit, query_hookz))).
+- by apply: (@projectS_cohL (plab pc \\-> pc, Unit)
+                            ((plab pq \\-> pq, Unit) \+ (Unit, query_hookz))).
 - case=>H _; rewrite X'; rewrite !X in L H1.
   by apply: (core_state_stable_step _ _ _ _ _ N H _ L H1).
 by case=>_ E; rewrite X'; rewrite !X in L H1; rewrite -E.
@@ -742,7 +742,7 @@ move=> N H S; case: H=> Qn H L M; split=>//.
 case: S; [by case=>_<- |
   move=>l st H1 to'/= msg n H2 H3 C H4 H5 H6->{s'}|
   move=>l rt H1 i from pf H3 C msg H2/=[H4]_->{s'}];
-  rewrite -(cohD C) domUn !inE !domPt !inE in H3;
+  rewrite -(cohD C) domUn !inE/= in H3;
   case/andP:H3=>_ H3; case/orP: H3=>/eqP H3; subst l.
 
 (* Something sending in lc, should be irrelevant for us. *)
@@ -783,7 +783,7 @@ move=> N H S; case: H=> Qn H L M; split=>//.
 case: S; [by case=>_<- |
   move=>l st H1 to'/= msg n H2 H3 C H4 H5 H6->{s'}|
   move=>l rt H1 i from pf H3 C msg H2/=[H4]_->{s'}];
-  rewrite -(cohD C) domUn !inE !domPt !inE in H3;
+  rewrite -(cohD C) domUn !inE/= in H3;
   case/andP:H3=>_ H3; case/orP: H3=>/eqP H3; subst l;
   do? [by rewrite /getStatelet findU (negbTE Lab_neq)];
   rewrite /getStatelet findU eqxx(cohS C)/=.

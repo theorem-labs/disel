@@ -2,6 +2,8 @@ From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
 From pcm Require Import pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness DepMaps EqTypeX.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -40,7 +42,7 @@ End TaggedMessages.
 
 Section Shared.
 
-  Definition Label := [ordType of nat].
+  Definition Label : ordType := nat.
 
   (* (Heterogenious) messages are parametrized by
 
@@ -58,12 +60,12 @@ Section Shared.
          active   : bool }.
 
   (* Message IDs: pairs Label * id, where Label comes from the protocol. *)
-  Definition mid := [ordType of nat].
+  Definition mid : ordType := nat.
 
   (* Message soup (for a specific protocol) is just a partial finite
      map from message IDs (mid) to arbitrary Messages. *)
   Definition soup : Type :=
-    union_map mid (msg (TaggedMessage)).
+    umap mid (msg (TaggedMessage)).
 
   Variables (s: soup) (V: valid s).
 
@@ -104,18 +106,16 @@ Section Shared.
     valid s' -> find m (consume_msg s' m) = Some msg ->
     exists msg', find m s' = Some msg' /\ msg = mark_msg msg'.
   Proof.
-  move=>V'; rewrite /consume_msg; case D: (m \in dom s').
-  - move/um_eta: D=>[msg'][->]_; rewrite findU eqxx/= V'.
-    by case=><-; eexists _.
-  by case: dom_find (D)=>//->_; move/find_some=>Z; rewrite Z in D.
+  move=>V'; rewrite /consume_msg; case E: (find m s')=>[msg'|]; last first.
+  - by rewrite E; case.
+  by rewrite findU eqxx/= V'; case=><-; exists msg'.
   Qed.   
 
   Lemma mark_other m m' s' :
     valid s' -> m' == m = false -> find m' (consume_msg s' m) = find m' s'.
   Proof.
-  move=>V' N; rewrite /consume_msg; case D: (m \in dom s').
-  by case: dom_find (D)=>//v->_ _; rewrite findU N.
-  by case: dom_find (D)=>//->_.
+  move=>V' N; rewrite /consume_msg; case E: (find m s')=>[v|] //.
+  by rewrite findU N.
   Qed.   
 
   Lemma consume_valid s' m : valid s' -> valid (consume_msg s' m).
@@ -154,7 +154,7 @@ Section Local.
      to their local contributions, along with the validity of the
      cumulative contribution. *)
 
-  Definition lstate_type := union_map [ordType of nid] U.
+  Definition lstate_type := umap (nid : ordType) U.
 
 End Local.
 
@@ -239,7 +239,7 @@ End Statelets.
 Module StateGetters.
 Section StateGetters.
 
-Definition state := union_map Label dstatelet.
+Definition state := umap Label dstatelet.
 
 (* Retrieve statelet from the state *)
 Definition getStatelet (s: state) (i : Label) : dstatelet :=

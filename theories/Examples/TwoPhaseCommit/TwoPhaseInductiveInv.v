@@ -6,6 +6,8 @@ From DiSeL Require Import NetworkSem Rely Actions Injection Process Always.
 From DiSeL Require Import HoareTriples InferenceRules InductiveInv While StatePredicates.
 From DiSeL Require Import TwoPhaseProtocol.
 From Coq Require Import Lia.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

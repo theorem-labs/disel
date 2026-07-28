@@ -5,6 +5,8 @@ From DiSeL Require Import State Protocols Worlds NetworkSem Rely.
 From DiSeL Require Import HoareTriples InferenceRules While.
 From DiSeL Require Import TwoPhaseProtocol TwoPhaseCoordinator TwoPhaseParticipant.
 From DiSeL Require TwoPhaseInductiveProof.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Section SimpleTpcApp.
 
@@ -61,10 +63,8 @@ Lemma valid_init_dstate : valid init_dstate.
 Proof.
 case: validUn=>//=;
 do?[case: validUn=>//; do?[rewrite ?validPt/=//]|by rewrite validPt/=].
-- by move=>k; rewrite !domPt !inE/==>/eqP<-/eqP.
-- by move=>k; rewrite domUn!inE/==>/andP[_]/orP[]; rewrite !domPt!inE/==>/eqP=><-.
-move=>k; rewrite domUn!inE/==>/andP[_]/orP[]; last by rewrite !domPt!inE/==>/eqP=><-.
-by rewrite domUn!inE/==>/andP[_]/orP[]; rewrite !domPt!inE/==>/eqP=><-.
+move=>k; rewrite domUn!inE/=.
+by case/orP=>[/orP[]|]/eqP=>->.
 Qed.
 
 Notation init_dstatelet := (DStatelet init_dstate Unit).
@@ -75,7 +75,6 @@ Definition init_state : state := l \\-> init_dstatelet.
 Lemma getCnLoc : getLocal cn init_dstatelet = init_heap_c.
 Proof.
 rewrite /getLocal/init_dstate -!joinA findPtUn//.
-by rewrite !joinA valid_init_dstate.
 Qed.
 
 Lemma getPLoc p : p \in pts -> getLocal p init_dstatelet = init_heap_p.
@@ -108,21 +107,16 @@ split.
 move=>k; case B: (l==k); last first.
 - have X: (k \notin dom init_state) /\ (k \notin dom W.1).
     by rewrite /init_state/W/=!domPt !inE/=; move/negbT: B.
-  rewrite /getProtocol /getStatelet/=.
-  case: dom_find X=>//; last by move=>? _ _[].
-  by move=>->[_]; case: dom_find=>//->.
+  rewrite /getProtocol /getStatelet/=; case: X=>X1 X2.
+  by move/find_none: X1=>->; move/find_none: X2=>->.
 move/eqP:B=>B; subst k; rewrite prEq/getStatelet/init_state findPt/=.
-split=>//=; do?[by apply: valid_init_dstate]; first by split=>//m ms; rewrite find0E.
-- move=>z; rewrite /init_dstate/TPCProtocol.nodes/=/others.
-  rewrite !domUn !inE valid_init_dstate/=.
-  rewrite !domUn !inE (validL valid_init_dstate)/=.
-  rewrite !domUn !inE (validL (validL valid_init_dstate))/=.
-  rewrite !domPt!inE/= !(eq_sym z).
-  by case:(cn==z)(p1==z)(p2==z)(p3==z);case;case;case.
+(* fcsl-pcm 2.x: all the coherence side goals but localCoh are now
+   discharged by the trailing //=. *)
+split=>//=.
 move=>z/=; rewrite !inE=>/orP [].
 - move/eqP=>Z; subst z; rewrite getCnLoc; split=>//=.
   by exists (0, CInit), [::].
-move=>H; have P : z \in pts by case/orP: H;[|case/orP]=>/eqP->.
+move=>H; have P : z \in pts by case/or4P: H=>[/eqP->|/eqP->|/eqP->|]//.
 rewrite (getPLoc _ P); split=>//; case: ifP; first by move/eqP=>Z; subst z.
 by move=>_; rewrite P; exists (0, PInit), [::].
 Qed.

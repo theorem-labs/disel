@@ -6,6 +6,8 @@ From DiSeL Require Import NetworkSem Rely Actions Injection Process.
 From DiSeL Require Import Always HoareTriples InferenceRules InductiveInv While.
 From DiSeL Require Import CalculatorProtocol CalculatorInvariant.
 From DiSeL Require Import CalculatorClientLib CalculatorServerLib.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Export CalculatorProtocol.
 

@@ -1,5 +1,7 @@
 From DiSeL Require Import While.
 From Coq Require Import ExtrOcamlBasic.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Extraction Inline ssrbool.SimplPred.
 

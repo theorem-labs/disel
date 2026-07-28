@@ -1,10 +1,12 @@
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
-From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
+From pcm Require Import axioms pred prelude ordtype finmap pcm morphism unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX DepMaps Protocols.
 From DiSeL Require Import Worlds NetworkSem Rely Actions Injection Process.
 From DiSeL Require Import Always HoareTriples InferenceRules InductiveInv While.
 From DiSeL Require Import TwoPhaseProtocol.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Module TwoPhaseParticipant.
 Section TwoPhaseParticipant.
@@ -203,11 +205,7 @@ have Pre: forall i2, network_rely W p i i2 ->
     by rewrite -(rely_loc' _ R1) in E1; rewrite (getStP_K _ _ _ _ E1).
   + rewrite /Actions.can_send /nodes inE/= mem_cat Hpin orbC.
     by rewrite -(cohD (proj2 (rely_coh R1)))/ddom domPt inE/= eqxx.
-  rewrite /Actions.filter_hooks umfilt0=>???.
-  move => F.
-  apply sym_eq in F.
-  move: F.
-  by move/find_some; rewrite dom0.
+  by move=>??? /esym/find_some; rewrite /Actions.filter_hooks dom_umfiltk inE dom0 andbF.
 
 case: doCommit Pre=>Pre; apply: act_rule=>i2 R1/=; move:(Pre i2 R1)=>{Pre}Pre.
 
@@ -353,11 +351,7 @@ have Pre: forall i2, network_rely W p i i2 ->
     by rewrite -(rely_loc' _ R1) in E1; rewrite (getStP_K _ _ _ _ E1).
   + rewrite /Actions.can_send /nodes inE/= mem_cat Hpin orbC.
     by rewrite -(cohD (proj2 (rely_coh R1)))/ddom domPt inE/= eqxx.
-  rewrite /Actions.filter_hooks umfilt0=>???.
-  move => F.
-  apply sym_eq in F.
-  move: F.
-  by move/find_some; rewrite dom0.
+  by move=>??? /esym/find_some; rewrite /Actions.filter_hooks dom_umfiltk inE dom0 andbF.
 
 case: hasCommitted E1 Pre=>E1 Pre; apply: act_rule=>i2 R1/=; move:(Pre i2 R1)=>{Pre}Pre.
 (* Send commit-ack *)

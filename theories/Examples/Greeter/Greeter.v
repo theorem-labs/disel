@@ -4,6 +4,8 @@ From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX Protocols Worlds.
 From DiSeL Require Import NetworkSem Rely Actions Injection Process.
 From DiSeL Require Import Always HoareTriples InferenceRules.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Obligation Tactic := Tactics.program_simpl.
 
 Set Implicit Arguments.
@@ -27,7 +29,7 @@ Definition nodes (d : dstatelet) : pred nid := mem fixed_nodes.
 (* Defining coherence predicate for the greeter statelet *)
 
 Definition hello := [:: 3; 1; 1; 0].
-Definition counter := ptr_nat 1.
+Definition counter := (1 : ptr).
 
 (* All messages have fixed shape *)
 Definition soupCoh : Pred soup :=
@@ -268,11 +270,7 @@ split=>[|r s5 s6 [Sf2] St R4].
   + split=>//; first by eauto.
     by case: C4=>_ _ _ _/(_ l); rewrite grEq.
   + by apply/andP; split=>//; move: (cohD C4)=><-; rewrite domPt inE; apply/eqP.
-  move=>???/=.
-  move => F.
-  apply sym_eq in F.
-  move: F.
-  by move/find_some; rewrite /Actions.filter_hooks umfilt0 dom0.
+  (* fcsl-pcm 2.x: the hook goal is discharged by the // above. *)
 (*Bookkeeping for the postconidtion *)
 case: St=>Z1[h]/=[St]Z2; subst.
 
@@ -339,7 +337,7 @@ Definition V := (W l1 nodes) \+ (W l2 nodes).
 Lemma validV : valid V.
 Proof.
 rewrite /V; apply/andP=>/=.
-split; first by rewrite validPtUn/= validPt/= domPt inE/=.
+split; first by rewrite validPtUn validPt/= domPt inE/=.
 by rewrite unitR valid_unit.
 Qed.
 

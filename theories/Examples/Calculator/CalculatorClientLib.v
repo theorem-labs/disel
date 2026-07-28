@@ -1,10 +1,12 @@
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
-From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
+From pcm Require Import axioms pred prelude ordtype finmap pcm morphism unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX Protocols Worlds NetworkSem.
 From DiSeL Require Import Rely Actions Injection Process Always HoareTriples.
 From DiSeL Require Import InferenceRules InductiveInv While.
 From DiSeL Require Import SeqLib CalculatorProtocol CalculatorInvariant.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Obligation Tactic := Tactics.program_simpl.
 
@@ -43,7 +45,7 @@ Program Definition tryrecv_resp_act := act (@tryrecv_action_wrapper W cl
 Next Obligation. by case/andP:H=>/eqP->; rewrite domPt inE/=. Qed.
 
 Notation loc i := (getLocal cl (getStatelet i l)).
-Notation st := (ptr_nat 1).
+Notation st := ((1 : ptr)).
 
 Export CalculatorProtocol.
 
@@ -215,11 +217,6 @@ split=>//=.
   + by split=>//; case: C'.
   + rewrite/Actions.can_send -(cohD C2)/=domPt inE/= eqxx.
     by rewrite mem_cat Hc orbC.
-  + rewrite/Actions.filter_hooks umfilt0=>???.
-    move => F.
-    apply sym_eq in F.
-    move: F.
-    by move/find_some; rewrite dom0.
 move=>y i3 i4[S]/=;case=>Z[b]/=[F]E3 R3; subst y.
 case: F=>/=F; subst b i3=>/=.
 rewrite -(rely_loc' _ R1) in E1.

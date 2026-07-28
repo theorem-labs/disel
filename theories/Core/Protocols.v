@@ -2,6 +2,8 @@ From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
 From pcm Require Import pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -86,7 +88,7 @@ Notation "[ 'cohpred' 'of' T 'for' C ]" := (@clone T C _ (erefl _) id)
 Notation "[ 'cohpred' 'of' T ]" := (@clone T _ _ (erefl _) id)
   (at level 0, format "[ 'cohpred'  'of'  T ]") : form_scope.
 
-Canonical cohpred_PredType := mkPredType (@sort nodes).
+Canonical cohpred_PredType := PropPredType (@sort nodes).
 
 Variable coh : cohpred nodes.
 

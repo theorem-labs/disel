@@ -1,7 +1,10 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
 From pcm Require Import pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness EqTypeX.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -12,16 +15,16 @@ Module DepMaps.
 
 Section DepMaps.
 
-Definition Label := [ordType of nat].
+Definition Label : ordType := nat.
 
 Variable V : Type.
 Variable labF: V -> Label.
 
-Definition dmDom (u : union_map Label V) : bool :=
+Definition dmDom (u : umap Label V) : bool :=
     all (fun l => if find l u is Some p then (labF p) == l else false) (dom u).
 
 Record depmap := DepMap {
-   dmap : union_map Label V;
+   dmap : umap Label V;
    pf   : dmDom dmap;
 }.
 
@@ -62,12 +65,12 @@ End DepMaps.
 
 Section PCMLaws.
 
-Variables (V : Type) (labF: V -> [ordType of nat]).
+Variables (V : Type) (labF: V -> Label).
 Implicit Type f : depmap labF.
 
 
 Local Notation "f1 \+ f2" := (join f1 f2)
-                               (at level 43, left associativity).
+                               (at level 50, left associativity).
 
 Local Notation unit := (unit labF).
 
@@ -105,6 +108,27 @@ Qed.
 Lemma validU : valid unit.
 Proof. by rewrite /unit/valid/=. Qed.
 
+Definition dunitb f := unitb (dmap f).
+
+Lemma dep_unit0 f : dmap f = Unit -> f = unit.
+Proof.
+case: f=>u pf/=; rewrite /unit; move: (dmDom_unit labF)=>pf' Z; subst u.
+by rewrite (eq_irrelevance pf).
+Qed.
+
+Lemma dunitbP f : reflect (f = unit) (dunitb f).
+Proof.
+rewrite /dunitb; case: unitbP=>[E|N]; constructor; first by apply: dep_unit0.
+by move=>E; apply: N; rewrite E.
+Qed.
+
+Lemma depmap_is_pcm :
+  pcm_axiom (@valid V labF) (@join V labF) unit (@dunitb).
+Proof.
+split; try by [apply: joinC | apply: joinA | apply: unitL |
+               apply: validL | apply: validU].
+by move=>f; apply: dunitbP.
+Qed.
 
 End PCMLaws.
 
@@ -125,13 +149,11 @@ Coercion dmap := dmap.
 Definition ddom (d : depmap labF) := dom (dmap d).
 Definition dfind x (d : depmap labF) := find x (dmap d).
 
-Definition depmap_classPCMMixin :=
-  PCMMixin (@joinC V labF) (@joinA V labF) (@unitL V labF) (@validL V labF) (validU labF).
-
-Canonical depmap_classPCM := Eval hnf in PCM (depmap labF) depmap_classPCMMixin.
-
-
 End Exports.
+
+HB.instance Definition _ (V : Type) (labF : V -> Label) :=
+  isPCM.Build (depmap labF) (@depmap_is_pcm V labF).
+
 End Exports.
 
 End DepMaps.

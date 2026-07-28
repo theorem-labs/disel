@@ -4,6 +4,8 @@ From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX DepMaps Protocols Worlds.
 From DiSeL Require Import NetworkSem Rely Actions Injection.
 From DiSeL Require Import Process InductiveInv.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Set Implicit Arguments.
 Unset Strict Implicit.

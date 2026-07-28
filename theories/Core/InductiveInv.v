@@ -4,6 +4,8 @@ From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX Protocols.
 From DiSeL Require Import Worlds NetworkSem Rely.
 From Coq Require FunctionalExtensionality.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Set Implicit Arguments.
 Unset Strict Implicit.
 Unset Printing Implicit Defensive.
@@ -58,9 +60,9 @@ move=>C; split.
 - by move=>z; rewrite !domPt inE.
 move=>k; case B: (k \in dom (toSt d)); last first.
 - rewrite /getProtocol /getStatelet.
-  case: (dom_find k (toSt d))=>[->|v /find_some]; last by rewrite B.
+  case: (dom_find k (toSt d))=>[_|v /find_some]; last by rewrite B.
   rewrite domPt inE/= in B.
-  by case: (dom_find k (toSt p))=>[->|? /find_some]//; rewrite domPt inE/= B.
+  by case: (dom_find k (toSt p))=>[_|? /find_some]//; rewrite domPt inE/= B.
 rewrite domPt inE/= in B; move/eqP: B=>B; subst k.
 by rewrite /getProtocol /getStatelet !findPt.
 Qed.
@@ -238,13 +240,11 @@ Lemma getInvSendTrans st z to msg s1 h :
 Proof.
 simpl; case: ii=>sts rts HS HR/=; rewrite /stsI.
 case/Mem_map_inv; case=>st' stI/= [->]H1; case=>S Is E.
-rewrite /get_st/InMem!prEq; exists st'. split=>//.
+rewrite /get_st/In_Mem!prEq; exists st'. split=>//.
 - by rewrite -HS/=; apply: (Mem_map ProtocolWithInvariant.st H1).
 rewrite/send_step/=/Transitions.send_step/=/send_stepI in E.
-- move=>??? F.
-  apply sym_eq in F.
-  move: F.
-  by move/find_some; rewrite dom0.
+(* fcsl-pcm 2.x: the all_hooks_fire goal is now discharged by the
+   trailing // above (hooks are Unit here). *)
 by exists (proj1 (conj S Is)).
 Qed.
 
@@ -323,15 +323,12 @@ Lemma with_inv_coh pr I (ii : InductiveInv pr I) s:
   s \In Coh (mkWorld pr).
 Proof.
 case=>G1 G2 Gh G3 G4; split=>//.
-- by apply/andP; rewrite valid_unit; split=>//; rewrite !validPt in G1 *.
-- by move=>???? ;rewrite dom0.
-- by move=>z; move: (G3 z); rewrite !domPt !inE.
 move=>l; move: (G4 l).
 case X: (l == plab pr); first by move/eqP:X=>X; subst l; rewrite !prEq; case.
 rewrite /getProtocol/mkWorld/=.
 suff [X1 X2]: l \notin dom (plab pr \\-> ProtocolWithIndInv ii) /\
               l \notin dom (plab pr \\-> pr).
-- by case: dom_find X1 X2=>//=->_; case: dom_find=>//=->. 
+- by move/find_none: X1=>->; move/find_none: X2=>->.
 rewrite !domPt !inE/=; suff: plab pr != l by [].
 by apply/negbT; apply/negP=>/eqP Z; subst l; rewrite eqxx in X.
 Qed.
@@ -346,7 +343,7 @@ case X: (l == plab pr);
 rewrite /getProtocol/mkWorld/=.
 suff [X1 X2]: l \notin dom (plab pr \\-> ProtocolWithIndInv ii) /\
               l \notin dom (plab pr \\-> pr).
-by case: dom_find X1 X2=>//=->_; case: dom_find=>//=->. 
+by move/find_none: X1=>->; move/find_none: X2=>->.
 rewrite !domPt !inE/=; suff: plab pr != l by [].
 by apply/negbT; apply/negP=>/eqP Z; subst l; rewrite eqxx in X.
 Qed.
@@ -367,7 +364,7 @@ case; first by case=>_<-; apply: Idle.
 move=>l st Hs to msg h H1 H2 _ S A E ->/=.
 have Y : l = plab pr
   by rewrite -(cohD C) domPt inE/= in H2; move/eqP:H2. 
-subst l; move: st Hs H1 S E A; rewrite /get_st/InMem!prEq/==>st Hs H1 S E A.
+subst l; move: st Hs H1 S E A; rewrite /get_st/In_Mem!prEq/==>st Hs H1 S E A.
 suff X: exists st',
     [/\ st' \In get_st (mkWorld (ProtocolWithIndInv ii)) (plab pr),
      t_snd st' = t_snd st,
@@ -379,7 +376,7 @@ move: (with_inv_nodes ii (plab pr)); rewrite !prEq=>P.
 by rewrite -P in H1; apply: (SendMsg (to:=to)(this:=z)(b:=h)(msg:=msg) Hs').
 
 (* Finding the corresponding send-transition of rich protocol *)
-rewrite -(with_inv_labE ii)/get_st/InMem!prEq.
+rewrite -(with_inv_labE ii)/get_st/In_Mem!prEq.
 case: ii (@stIn _ _ ii) C' =>sts rts HS HR/= Hi C'.
 rewrite -HS in Hs; move/Mem_map_inv: Hs=>[[st' stI]]/=[Es]Si; subst st'.
 have G: I (getStatelet s1 (plab pr)) (nodes pr (getStatelet s1 (plab pr))).
@@ -392,7 +389,7 @@ by exists (conj S G); rewrite (pf_irr (proj1 (conj S G)) S).
 move=>l rt  Hr i from H1 H2 C1 msg E[F]Hw/=.
 have Y : l = plab pr by rewrite -(cohD C) domPt inE/= in H2; move/eqP:H2. 
 subst l; move: rt Hr H1 E (coh_s _ C1) Hw.
-rewrite /get_rt/InMem/=!prEq=>rt Hr H1 E C1' Hw .
+rewrite /get_rt/In_Mem/=!prEq=>rt Hr H1 E C1' Hw .
 have Hi: (coh (getProtocol (mkWorld (ProtocolWithIndInv ii)) (plab pr)))
            (getStatelet s1 (plab pr)) by case:C'=>_ _ _/(_ (plab pr)).
 have Hz : z \in nodes
@@ -415,7 +412,7 @@ rewrite (pf_irr pf Hz).
 by rewrite (pf_irr Hi (coh_s (plab pr) C')).
 
 (* Finding the corresponding receive-transition of rich protocol *)
-rewrite /get_rt/InMem/=; move: C1' H1 Hi Hz Hw; rewrite !prEq=>C1' H1 Hi Hz Hw.
+rewrite /get_rt/In_Mem/=; move: C1' H1 Hi Hz Hw; rewrite !prEq=>C1' H1 Hi Hz Hw.
 case: ii (@rtIn _ _ ii) C' Hi Hz=>/=sts rts HS HR/= Hi C'.
 rewrite -HR in Hr; move/Mem_map_inv: Hr=>[[rt' rtI]]/=[Er]Ri; subst rt'.
 case=>C1'' Inv Hz. exists (@rcv_transI pr I rt rtI); split=>//.
@@ -436,7 +433,7 @@ case.
 move=>l st Hs to msg h H1 H2 C' S A E->{s2}.
 have Y : l = plab pr
   by rewrite -(cohD C') domPt inE/= in H2; move/eqP:H2. 
-subst l; move: st Hs H1 S E A; rewrite /get_st/InMem!prEq/==>st Hs H1 S E A.
+subst l; move: st Hs H1 S E A; rewrite /get_st/In_Mem!prEq/==>st Hs H1 S E A.
 suff X: exists st',
     [/\ st' \In get_st (mkWorld pr) (plab pr),
      t_snd st' = t_snd st,
@@ -452,7 +449,7 @@ by apply: (getInvSendTrans (ii := ii)).
 move=>l rt  Hr i from H1 H2 C1 msg E[F]Hw/=.
 have Y : l = plab pr by rewrite -(cohD C1) domPt inE/= in H2; move/eqP:H2. 
 subst l; move: rt Hr H1 E (coh_s _ C1) Hw.
-rewrite /get_rt/InMem/=!prEq=>rt Hr H1 E C1' Hw.
+rewrite /get_rt/In_Mem/=!prEq=>rt Hr H1 E C1' Hw.
 have Hi: (coh (getProtocol (mkWorld pr) (plab pr)))
            (getStatelet s1 (plab pr)) by case:(C1'); rewrite prEq.
 have Hz : z \in nodes (getProtocol (mkWorld pr) (plab pr))
@@ -478,7 +475,7 @@ by rewrite (pf_irr Hi (coh_s (plab pr) (with_inv_coh C1))).
 case: ii C1 H2 rt Hr E H1 C1' Hw=>sts rts HS HR/=C1 H2 rt Hr E H1 C1' Hw.
 move: Hr; rewrite /rtsI. 
 case/Mem_map_inv; case=>rt' rtI/= [Z] H1'; subst rt.
-rewrite /get_rt/InMem; move: C1' H1 Hi Hz Hw; rewrite !prEq=>C1' H1 Hi Hz Hw.
+rewrite /get_rt/In_Mem; move: C1' H1 Hi Hz Hw; rewrite !prEq=>C1' H1 Hi Hz Hw.
 exists rt'; split=>//; last first.
 - rewrite {1}/receive_step /rcv_transI /receive_stepI/=.
   rewrite (pf_irr H1 Hz).

@@ -3,6 +3,8 @@ From Coq Require Import Eqdep.
 From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap seqext.
 From DiSeL Require Import Freshness State EqTypeX Protocols.
 From DiSeL Require Import Worlds NetworkSem Rely Actions SeqLib.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Set Implicit Arguments.
 Unset Strict Implicit.
@@ -28,7 +30,7 @@ suff X: ~((z, fresh_id xs) \in xs) by apply/negP.
 rewrite /fresh_id=>H.
 move: (zip_in2 H)=>{H}X; set ls := (unzip2 xs) in X.
 have G: sorted oleq (sort oleq ls).
-- apply: (@sort_sorted [eqType of nat] oleq _).
+- apply: (@sort_sorted nat oleq _).
   by rewrite /oleq/=/ord/=; move=>a b; case: ltngtP.
 rewrite -(mem_sort oleq) in X.
 move: (sorted_last_key_maxR 0 (@orefl _) (@otrans _) G X).
@@ -51,7 +53,7 @@ Variable deserialize : seq nat -> Data.
 Hypothesis ds_inverse : left_inverse serialize deserialize.
 
 (* Protocol state *)
-Definition st := ptr_nat 1.
+Definition st := (1 : ptr).
 
 (* Pending requests (client-side): node, request id *)
 (* Pending responses (server-side): node, response id *)

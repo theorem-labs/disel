@@ -5,6 +5,8 @@ From DiSeL Require Import Freshness State EqTypeX Protocols Worlds NetworkSem.
 From DiSeL Require Import Rely Actions Injection Process Always HoareTriples.
 From DiSeL Require Import InferenceRules InductiveInv StatePredicates.
 From DiSeL Require Import CalculatorProtocol.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Section CalculatorInductiveInv.
 
@@ -87,12 +89,12 @@ suff Es' : exists s', dsoup d =
                   active := true |} \+ s'.
 by case: Es'=>s' Es'; apply: (Hi C n to v args i' _ N1 N2 Es').
 case B: (i \in dom (dsoup d)); last first.
-by move: dom_find B Es; rewrite /consume_msg; case=>//->_->; exists s1.
+by move: dom_find B Es; rewrite /consume_msg; case=>// _ _ ->; exists s1.
 move/um_eta: B=>[vm][_]S1.
 move: (cohVs C)=>V; rewrite S1 in V.
 rewrite S1 joinC consumeUn ?eqxx joinC// in Es.
 suff V': valid (i \\-> mark_msg vm \+
-                free (cT:=union_mapUMC mid (msg TaggedMessage)) (dsoup d) i).
+                free (dsoup d) i).
 - move: (cancel2 V' Es); case: ifP=>B.
   - move/eqP:B=>B{S1 V V' Es}; subst i'.
     by case: vm=>????/=; rewrite /mark_msg/=; case; discriminate.
@@ -112,12 +114,12 @@ suff Es' : exists s', dsoup d =
                   active := true |} \+ s'.
 by case: Es'=>s' Es'; apply: (Hi C n to v args i' _ N1 N2 Es').
 case B: (i \in dom (dsoup d)); last first.
-by move: dom_find B Es; rewrite /consume_msg; case=>//->_->; exists s1.
+by move: dom_find B Es; rewrite /consume_msg; case=>// _ _ ->; exists s1.
 move/um_eta: B=>[vm][_]S1.
 move: (cohVs C)=>V; rewrite S1 in V.
 rewrite S1 joinC consumeUn ?eqxx joinC// in Es.
 suff V': valid (i \\-> mark_msg vm \+
-                free (cT:=union_mapUMC mid (msg TaggedMessage)) (dsoup d) i).
+                free (dsoup d) i).
 - move: (cancel2 V' Es); case: ifP=>B.
   - move/eqP:B=>B{S1 V V' Es}; subst i'.
     by case: vm=>????/=; rewrite /mark_msg/=; case; discriminate.

@@ -1,8 +1,11 @@
+From HB Require Import structures.
 From mathcomp Require Import ssreflect ssrbool ssrnat eqtype ssrfun seq path.
 From Coq Require Import Eqdep Relation_Operators.
 From pcm Require Import axioms pred prelude ordtype finmap pcm unionmap heap.
 From DiSeL Require Import Freshness State EqTypeX Protocols Worlds NetworkSem Rely.
 From DiSeL Require Import Actions Injection Process Always HoareTriples InferenceRules.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 Obligation Tactic := Tactics.program_simpl.
 
 Set Implicit Arguments.
@@ -56,8 +59,7 @@ Proof.
   apply: (iffP eqP); congruence.
 Qed.
 
-Canonical request_eqMixin := EqMixin request_eqP.
-Canonical request_eqType := Eval hnf in EqType request request_eqMixin.
+HB.instance Definition _ := hasDecEq.Build request request_eqP.
 
 Record server_state :=
   ServerState {
@@ -88,7 +90,7 @@ Definition coh_msg pkt :=
   then to pkt == server /\ msg_from_client (content pkt)
   else False.
 
-Definition st := ptr_nat 1.
+Definition st := (1 : ptr).
 
 Definition client_local_coh :=
   [Pred h | h = Heap.empty].
@@ -509,7 +511,7 @@ split=>/=.
 by apply: consume_coh.
 by apply: coh_dom_upd.
 by rewrite validU; apply: cohVl C.
-  have Y: forall z : nat_eqType, z \in nodes -> local_coh z (getLocal z d)
+  have Y: forall z : nat, z \in nodes -> local_coh z (getLocal z d)
       by case: (C).
 by move=>n Ni/=; move: (Y n Ni)=>L; rewrite -(getLocalU) // (cohVl C).
 Qed.

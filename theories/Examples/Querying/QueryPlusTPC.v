@@ -8,6 +8,8 @@ From DiSeL Require Import Actions Injection Process Always HoareTriples Inferenc
 From DiSeL Require Import TwoPhaseProtocol TwoPhaseCoordinator TwoPhaseParticipant.
 From DiSeL Require TwoPhaseInductiveProof.
 From DiSeL Require Import QueryProtocol QueryHooked.
+(* mathcomp >= 2.6 no longer sets this; DiSeL predates the change. *)
+Set SsrOldRewriteGoalsOrder.
 
 Section QueryPlusTPC.
 
@@ -184,9 +186,7 @@ rewrite /W eqW in CD2; move: (coh_hooks CD2)=>{CD2}CD2.
 rewrite /mkWorld/= in C2.
 have C2': i2 \In Coh (plab pc \\-> pc, Unit).
 - split=>//=.
-  + by rewrite valid_unit validPt.
   + by apply: (cohS C2).
-  + by apply: hook_complete0.
   + by move=>z; rewrite -(cohD C2) !domPt.
   move=>l; case B: (lc == l).
   + move/eqP:B=>B; subst l; rewrite /getProtocol findPt; split=>//.
@@ -194,7 +194,7 @@ have C2': i2 \In Coh (plab pc \\-> pc, Unit).
   have X: l \notin dom i2 by rewrite -(cohD C2) domPt inE; move/negbT: B.
   rewrite /getProtocol/= (find_empty _ _ X).
   have Y: l \notin dom (lc \\-> pc) by rewrite domPt inE; move/negbT: B.
-  by case: dom_find Y=>//->_.
+  by move/find_none: Y=>->.
 have D2': j2 \In Coh (lq \\-> pq lq Data qnodes serialize, Unit)
     by apply: (cohUnKR CD2 _); try apply: hook_complete0.
 
