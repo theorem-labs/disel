@@ -247,7 +247,7 @@ Qed.
 
 Definition getStC d (C : TPCCoh d) : CStateT :=
   match find st (getLocal cn d) as f return _ = f -> _ with
-    Some v => fun epf => icast (sym_eq (cohStC C epf)) (dyn_val v)
+    Some v => fun epf => icast (cohStC C epf) (dyn_val v)
   | _ => fun epf => (0, CInit)
   end (erefl _).
 
@@ -265,7 +265,7 @@ Program Definition getStP n d (C : TPCCoh d) (pf : n \in nodes) : PStateT.
 Proof.
 case X: (n \in pts); last by exact: (0, PInit).
 exact: (match find st (getLocal n d) as f return _ = f -> _ with
-          Some v => fun epf => icast (sym_eq (cohStP C X epf)) (dyn_val v)
+          Some v => fun epf => icast (cohStP C X epf) (dyn_val v)
         | _ => fun epf => (0, PInit)
         end (erefl _)).
 Defined.
@@ -299,7 +299,7 @@ Qed.
 
 Definition getStL n d (C : TPCCoh d) (pf : n \in nodes) : Log :=
   match find log (getLocal n d) as f return _ = f -> _ with
-    Some v => fun epf => icast (sym_eq (cohStL C pf epf)) (dyn_val v)
+    Some v => fun epf => icast (cohStL C pf epf) (dyn_val v)
   | _ => fun epf => [::]
   end (erefl _).
 

@@ -98,7 +98,7 @@ Proof. by move=>H; case: (lcoh H)=>m->; rewrite findPt /=; case=><-. Qed.
 
 Definition getN n (pf : n \in fixed_nodes) : nat :=
   match find counter (getLocal n d) as f return _ = f -> _ with
-    Some v => fun epf => icast (sym_eq (cohN pf epf)) (dyn_val v)
+    Some v => fun epf => icast (cohN pf epf) (dyn_val v)
   | None => fun epf => 0
   end (erefl _).
 

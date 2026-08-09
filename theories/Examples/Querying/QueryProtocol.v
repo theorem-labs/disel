@@ -146,7 +146,7 @@ Qed.
 
 Definition getSt n d (C : QCoh d) : qstate :=
   match find st (getLocal n d) as f return _ = f -> _ with
-    Some v => fun epf => icast (sym_eq (cohSt C epf)) (dyn_val v)
+    Some v => fun epf => icast (cohSt C epf) (dyn_val v)
   | _ => fun epf => ([::], [::])
   end (erefl _).
 

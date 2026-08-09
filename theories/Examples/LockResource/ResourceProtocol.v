@@ -214,7 +214,7 @@ Qed.
 
 Definition getSt_server d (C : ResourceCoh d) : server_state :=
   match find st (getLocal server d) as f return _ = f -> _ with
-    Some v => fun epf => icast (sym_eq (getLocal_server_st_tp C epf)) (dyn_val v)
+    Some v => fun epf => icast (getLocal_server_st_tp C epf) (dyn_val v)
   | _ => fun epf => ServerState 0 0 [::]
   end (erefl _).
 
